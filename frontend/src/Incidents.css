@@ -1,0 +1,279 @@
+
+.incidents-page {
+  width: 100%;
+  color: #1e293b;
+}
+
+.incidents-page .topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+.incidents-page .topbar h1 {
+  margin: 5px 0;
+  font-size: 28px;
+}
+
+.incidents-page .breadcrumb {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.refresh-button,
+.details-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: white;
+  color: #334155;
+  cursor: pointer;
+}
+
+.incident-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+.incident-summary-card {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 22px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.incident-summary-card svg {
+  color: #64748b;
+  width: 25px;
+  height: 25px;
+}
+
+.incident-summary-card p {
+  margin: 0 0 7px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.incident-summary-card h2 {
+  margin: 0;
+  font-size: 25px;
+}
+
+.incident-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.incident-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 13px;
+  width: 300px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.incident-search svg {
+  color: #94a3b8;
+}
+
+.incident-search input {
+  width: 100%;
+  border: none;
+  outline: none;
+  font-size: 14px;
+}
+
+.incident-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.filter-button {
+  padding: 9px 13px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: white;
+  color: #475569;
+  cursor: pointer;
+}
+
+.filter-button.active {
+  background: #1e293b;
+  color: white;
+  border-color: #1e293b;
+}
+
+.incident-list {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.incident-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 20px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+}
+
+.incident-card h3 {
+  margin: 12px 0 7px;
+  font-size: 16px;
+}
+
+.incident-card p {
+  margin: 5px 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.incident-id {
+  margin-right: 12px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.severity-badge {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.severity-badge.critical {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.severity-badge.error {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.severity-badge.warning {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.details-button:hover,
+.refresh-button:hover {
+  background: #f1f5f9;
+}
+
+.empty-incidents {
+  padding: 35px;
+  text-align: center;
+  color: #64748b;
+  background: white;
+  border-radius: 10px;
+}
+
+.incident-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.incident-modal {
+  position: relative;
+  width: 100%;
+  max-width: 600px;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 28px;
+  background: white;
+  border-radius: 14px;
+}
+
+.incident-modal h2 {
+  margin: 10px 0;
+  font-size: 22px;
+}
+
+.incident-modal h3 {
+  margin-top: 24px;
+  font-size: 15px;
+}
+
+.incident-modal li {
+  margin: 9px 0;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.incident-modal select {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: white;
+}
+
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 17px;
+  border: none;
+  background: none;
+  color: #64748b;
+  font-size: 27px;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .incident-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .incident-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .incident-search {
+    width: auto;
+  }
+}
+
+@media (max-width: 550px) {
+  .incident-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .incident-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .incidents-page .topbar {
+    align-items: flex-start;
+    gap: 12px;
+  }
+}
