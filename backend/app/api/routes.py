@@ -23,3 +23,23 @@ def analyze_log_data(request: LogRequest):
         "total_incidents": len(incidents),
         "incidents": incidents
     }
+
+
+@router.post("/dashboard/stats")
+def get_dashboard_stats(request: LogRequest):
+    analysis = analyze_logs(request.log_text)
+
+    incidents = detect_incidents(analysis["logs"])
+
+    severity_counts = analysis["severity_counts"]
+
+    return {
+        "total_logs": analysis["analyzed_logs"],
+        "total_incidents": len(incidents),
+        "critical_incidents": sum(
+            1 for incident in incidents
+            if incident["severity"] == "CRITICAL"
+        ),
+        "severity_counts": severity_counts,
+        "incidents": incidents
+    }
