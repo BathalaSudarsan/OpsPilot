@@ -1,9 +1,17 @@
 
-from fastapi import APIRouter
+import json
+from collections import Counter
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
+from app.database import get_db
+from app.models import Log, Incident
 from app.services.log_analyzer import analyze_logs
 from app.services.incident_service import detect_incidents
+
+import hashlib
+from app.models import IngestionBatch
 
 router = APIRouter()
 
@@ -15,7 +23,6 @@ class LogRequest(BaseModel):
 @router.post("/analyze")
 def analyze_log_data(request: LogRequest):
     analysis = analyze_logs(request.log_text)
-
     incidents = detect_incidents(analysis["logs"])
 
     return {
@@ -25,13 +32,85 @@ def analyze_log_data(request: LogRequest):
     }
 
 
+@router.post("/ingest")
+def ingest_logs(
+    request: LogRequest,
+    db: Session = Depends(get_db)
+):
+    analysis = analyze_logs(request.log_text)
+    batch_hash = hashlib.sha256(
+        request.log_text.strip().encode("utf-8")
+    ).hexdigest()
+
+    existing_batch = db.query(IngestionBatch).filter(
+        IngestionBatch.batch_hash == batch_hash
+    ).first()
+
+    if existing_batch:
+        return {
+            "message": "Duplicate batch detected. No new records saved.",
+            "saved_logs": 0,
+            "saved_incidents": 0,
+            "duplicate": True
+        }
+
+    valid_logs = [
+        log for log in analysis["logs"]
+        if "severity" in log and "message" in log
+    ]
+
+    incidents = detect_incidents(valid_logs)
+
+    log_records = [
+        Log(
+            timestamp=log.get("timestamp"),
+            severity=log["severity"],
+            message=log["message"],
+            line_number=log.get("line_number")
+        )
+        for log in valid_logs
+    ]
+
+    incident_records = [
+        Incident(
+            title=incident["title"],
+            severity=incident["severity"],
+            occurrences=incident["occurrences"],
+            status="Open",
+            possible_causes=json.dumps(
+                incident["possible_causes"]
+            ),
+            recommended_actions=json.dumps(
+                incident["recommended_actions"]
+            )
+        )
+        for incident in incidents
+    ]
+
+    db.add_all(log_records)
+    db.add_all(incident_records)
+
+    db.add(
+        IngestionBatch(
+            batch_hash=batch_hash,
+            saved_logs=len(log_records),
+            saved_incidents=len(incident_records)
+        )
+    )
+
+    db.commit()
+
+    return {
+        "message": "Logs and incidents saved successfully",
+        "saved_logs": len(log_records),
+        "saved_incidents": len(incident_records)
+    }
+
+
 @router.post("/dashboard/stats")
 def get_dashboard_stats(request: LogRequest):
     analysis = analyze_logs(request.log_text)
-
     incidents = detect_incidents(analysis["logs"])
-
-    severity_counts = analysis["severity_counts"]
 
     return {
         "total_logs": analysis["analyzed_logs"],
@@ -40,6 +119,99 @@ def get_dashboard_stats(request: LogRequest):
             1 for incident in incidents
             if incident["severity"] == "CRITICAL"
         ),
-        "severity_counts": severity_counts,
+        "severity_counts": analysis["severity_counts"],
         "incidents": incidents
+    }
+
+
+@router.get("")
+def get_saved_logs(
+    skip: int = 0,
+    limit: int = Query(default=100, ge=1, le=500),
+    db: Session = Depends(get_db)
+):
+    logs = (
+        db.query(Log)
+        .order_by(Log.id.desc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
+
+    return {
+        "total_logs": db.query(Log).count(),
+        "logs": [
+            {
+                "id": log.id,
+                "timestamp": log.timestamp,
+                "severity": log.severity,
+                "message": log.message,
+                "line_number": log.line_number
+            }
+            for log in logs
+        ]
+    }
+
+
+@router.get("/incidents")
+def get_saved_incidents(db: Session = Depends(get_db)):
+    incidents = (
+        db.query(Incident)
+        .order_by(Incident.id.desc())
+        .all()
+    )
+
+    return {
+        "total_incidents": len(incidents),
+        "incidents": [
+            {
+                "incident_id": incident.id,
+                "title": incident.title,
+                "severity": incident.severity,
+                "occurrences": incident.occurrences,
+                "status": incident.status,
+                "possible_causes": json.loads(
+                    incident.possible_causes or "[]"
+                ),
+                "recommended_actions": json.loads(
+                    incident.recommended_actions or "[]"
+                )
+            }
+            for incident in incidents
+        ]
+    }
+
+
+@router.get("/dashboard/stats")
+def get_database_dashboard_stats(
+    db: Session = Depends(get_db)
+):
+    total_logs = db.query(Log).count()
+    total_incidents = db.query(Incident).count()
+
+    logs = db.query(Log).all()
+    incidents = db.query(Incident).all()
+
+    severity_counts = Counter(
+        log.severity for log in logs
+    )
+
+    return {
+        "total_logs": total_logs,
+        "total_incidents": total_incidents,
+        "critical_incidents": sum(
+            1 for incident in incidents
+            if incident.severity == "CRITICAL"
+        ),
+        "severity_counts": dict(severity_counts),
+        "incidents": [
+            {
+                "incident_id": incident.id,
+                "title": incident.title,
+                "severity": incident.severity,
+                "occurrences": incident.occurrences,
+                "status": incident.status
+            }
+            for incident in incidents
+        ]
     }

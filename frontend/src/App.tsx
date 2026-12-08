@@ -4,10 +4,11 @@ import { useState } from "react";
 import LogAnalyzer from "./LogAnalyzer";
 import Dashboard from "./Dashboard";
 import Incidents from "./Incidents";
+import Analytics from "./Analytics";
 
 function App() {
   const [activePage, setActivePage] = useState<
-    "dashboard" | "logs" | "incidents"
+    "dashboard" | "logs" | "incidents" | "analytics"
   >("dashboard");
 
   return (
@@ -43,7 +44,11 @@ function App() {
             ⚠ Incidents
           </a>
 
-          <a className="nav-link" href="#analytics">
+          <a
+            className={`nav-link ${activePage === "analytics" ? "active" : ""}`}
+            href="#analytics"
+            onClick={() => setActivePage("analytics")}
+          >
             ◫ Analytics
           </a>
         </nav>
@@ -53,6 +58,7 @@ function App() {
         {activePage === "dashboard" && <Dashboard />}
         {activePage === "logs" && <LogAnalyzer />}
         {activePage === "incidents" && <Incidents />}
+        {activePage === "analytics" && <Analytics />}
       </main>
     </div>
   );
