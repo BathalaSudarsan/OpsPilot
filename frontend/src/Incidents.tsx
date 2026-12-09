@@ -19,6 +19,8 @@ type SeverityFilter =
   | "WARNING"
   | "INFO";
 type StatusFilter = "ALL" | IncidentStatus;
+type SortField = "incident_id" | "severity" | "occurrences";
+type SortOrder = "asc" | "desc";
 
 interface Incident {
   incident_id: number;
@@ -37,9 +39,14 @@ function Incidents() {
   const [filter, setFilter] = useState<SeverityFilter>("ALL");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState<SortField>("incident_id");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
+  const [currentPage, setCurrentPage] = useState(1);
   const [selectedIncident, setSelectedIncident] =
     useState<Incident | null>(null);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
+
+  const incidentsPerPage = 10;
 
   async function fetchIncidents() {
     try {
@@ -123,6 +130,7 @@ function Incidents() {
     setSearch("");
     setFilter("ALL");
     setStatusFilter("ALL");
+    setCurrentPage(1);
   }
 
   const filteredIncidents = incidents.filter((incident) => {
@@ -143,6 +151,40 @@ function Incidents() {
 
     return matchesSeverity && matchesStatus && matchesSearch;
   });
+
+  const sortedIncidents = [...filteredIncidents].sort((a, b) => {
+    let comparison = 0;
+
+    if (sortBy === "incident_id") {
+      comparison = a.incident_id - b.incident_id;
+    } else if (sortBy === "severity") {
+      const severityRank: Record<string, number> = {
+        CRITICAL: 1,
+        ERROR: 2,
+        WARNING: 3,
+        INFO: 4,
+      };
+
+      comparison =
+        (severityRank[a.severity] ?? 99) -
+        (severityRank[b.severity] ?? 99);
+    } else if (sortBy === "occurrences") {
+      comparison = a.occurrences - b.occurrences;
+    }
+
+    return sortOrder === "asc" ? comparison : -comparison;
+  });
+
+  const totalPages = Math.ceil(
+    sortedIncidents.length / incidentsPerPage
+  );
+
+  const startIndex = (currentPage - 1) * incidentsPerPage;
+
+  const paginatedIncidents = sortedIncidents.slice(
+    startIndex,
+    startIndex + incidentsPerPage
+  );
 
   const criticalCount = incidents.filter(
     (incident) => incident.severity === "CRITICAL"
@@ -237,7 +279,10 @@ function Incidents() {
             type="text"
             placeholder="Search by incident title or ID..."
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setCurrentPage(1);
+            }}
           />
         </div>
 
@@ -245,9 +290,10 @@ function Incidents() {
           <select
             aria-label="Filter by severity"
             value={filter}
-            onChange={(event) =>
-              setFilter(event.target.value as SeverityFilter)
-            }
+            onChange={(event) => {
+              setFilter(event.target.value as SeverityFilter);
+              setCurrentPage(1);
+            }}
           >
             <option value="ALL">All Severities</option>
             <option value="CRITICAL">Critical</option>
@@ -259,9 +305,10 @@ function Incidents() {
           <select
             aria-label="Filter by status"
             value={statusFilter}
-            onChange={(event) =>
-              setStatusFilter(event.target.value as StatusFilter)
-            }
+            onChange={(event) => {
+              setStatusFilter(event.target.value as StatusFilter);
+              setCurrentPage(1);
+            }}
           >
             <option value="ALL">All Statuses</option>
             <option value="Open">Open</option>
@@ -281,21 +328,52 @@ function Incidents() {
         </div>
       </section>
 
-      <div className="incident-results-info">
-        <p>
-          Showing <strong>{filteredIncidents.length}</strong> of{" "}
-          <strong>{incidents.length}</strong> incidents
-        </p>
-        <p>
-          Warnings: <strong>{warningCount}</strong>
-        </p>
-      </div>
+      <section className="incident-sorting">
+        <div className="incident-results-info">
+          <p>
+            Showing <strong>{sortedIncidents.length === 0 ? 0 : startIndex + 1}–
+            {Math.min(startIndex + incidentsPerPage, sortedIncidents.length)}</strong>{" "}
+            of <strong>{sortedIncidents.length}</strong> matching incidents
+          </p>
+          <p>
+            Warnings: <strong>{warningCount}</strong>
+          </p>
+        </div>
+
+        <div className="incident-sort-controls">
+          <label htmlFor="incident-sort-by">Sort by</label>
+          <select
+            id="incident-sort-by"
+            value={sortBy}
+            onChange={(event) => {
+              setSortBy(event.target.value as SortField);
+              setCurrentPage(1);
+            }}
+          >
+            <option value="incident_id">Incident ID</option>
+            <option value="severity">Severity</option>
+            <option value="occurrences">Occurrences</option>
+          </select>
+
+          <select
+            aria-label="Sort order"
+            value={sortOrder}
+            onChange={(event) => {
+              setSortOrder(event.target.value as SortOrder);
+              setCurrentPage(1);
+            }}
+          >
+            <option value="desc">Descending</option>
+            <option value="asc">Ascending</option>
+          </select>
+        </div>
+      </section>
 
       <section className="incident-list">
-        {filteredIncidents.length === 0 ? (
+        {paginatedIncidents.length === 0 ? (
           <p className="empty-incidents">No incidents found.</p>
         ) : (
-          filteredIncidents.map((incident) => (
+          paginatedIncidents.map((incident) => (
             <article
               className="incident-card"
               key={incident.incident_id}
@@ -328,6 +406,34 @@ function Incidents() {
           ))
         )}
       </section>
+
+      {totalPages > 1 && (
+        <div className="incident-pagination">
+          <button
+            onClick={() =>
+              setCurrentPage((page) => Math.max(1, page - 1))
+            }
+            disabled={currentPage === 1}
+          >
+            Previous
+          </button>
+
+          <span>
+            Page {currentPage} of {totalPages}
+          </span>
+
+          <button
+            onClick={() =>
+              setCurrentPage((page) =>
+                Math.min(totalPages, page + 1)
+              )
+            }
+            disabled={currentPage === totalPages}
+          >
+            Next
+          </button>
+        </div>
+      )}
 
       {selectedIncident && (
         <div className="incident-modal-backdrop">
