@@ -22,6 +22,7 @@ type SeverityFilter = "ALL" | "INFO" | "WARNING" | "ERROR" | "CRITICAL";
 
 function LogsExplorer() {
   const [logs, setLogs] = useState<LogEntry[]>([]);
+  const [totalLogs, setTotalLogs] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -37,8 +38,17 @@ function LogsExplorer() {
       setLoading(true);
       setError("");
 
+      const skip = (currentPage - 1) * logsPerPage;
+
+      const params = new URLSearchParams({
+        skip: String(skip),
+        limit: String(logsPerPage),
+        search,
+        severity: severityFilter,
+      });
+
       const response = await fetch(
-        "http://127.0.0.1:8000/logs?skip=0&limit=100"
+        `http://127.0.0.1:8000/logs?${params.toString()}`
       );
 
       if (!response.ok) {
@@ -46,7 +56,9 @@ function LogsExplorer() {
       }
 
       const data = await response.json();
+
       setLogs(data.logs);
+      setTotalLogs(data.total_logs);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to load logs"
@@ -58,26 +70,10 @@ function LogsExplorer() {
 
   useEffect(() => {
     fetchLogs();
-  }, []);
+  }, [currentPage, search, severityFilter]);
 
-  const filteredLogs = logs.filter((log) => {
-    const matchesSeverity =
-      severityFilter === "ALL" || log.severity === severityFilter;
-
-    const matchesSearch =
-      log.message.toLowerCase().includes(search.toLowerCase()) ||
-      String(log.id).includes(search);
-
-    return matchesSeverity && matchesSearch;
-  });
-
-  const totalPages = Math.ceil(filteredLogs.length / logsPerPage);
+  const totalPages = Math.ceil(totalLogs / logsPerPage);
   const startIndex = (currentPage - 1) * logsPerPage;
-
-  const paginatedLogs = filteredLogs.slice(
-    startIndex,
-    startIndex + logsPerPage
-  );
 
   const criticalCount = logs.filter(
     (log) => log.severity === "CRITICAL"
@@ -108,15 +104,15 @@ function LogsExplorer() {
         <div className="logs-summary-card">
           <FileText />
           <div>
-            <p>Total Logs Loaded</p>
-            <h2>{logs.length}</h2>
+            <p>Total Matching Logs</p>
+            <h2>{totalLogs}</h2>
           </div>
         </div>
 
         <div className="logs-summary-card">
           <AlertCircle />
           <div>
-            <p>Critical Logs</p>
+            <p>Critical Logs (Current Page)</p>
             <h2>{criticalCount}</h2>
           </div>
         </div>
@@ -124,7 +120,7 @@ function LogsExplorer() {
         <div className="logs-summary-card">
           <AlertCircle />
           <div>
-            <p>Error Logs</p>
+            <p>Error Logs (Current Page)</p>
             <h2>{errorCount}</h2>
           </div>
         </div>
@@ -135,7 +131,7 @@ function LogsExplorer() {
           <Search size={17} />
           <input
             type="text"
-            placeholder="Search log messages or ID..."
+            placeholder="Search all logs or ID..."
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
@@ -164,12 +160,12 @@ function LogsExplorer() {
       <section className="logs-table-container">
         <div className="logs-table-heading">
           <h2>Saved Logs</h2>
-          <span>{filteredLogs.length} records shown</span>
+          <span>{totalLogs} matching records</span>
         </div>
 
         {loading ? (
           <p className="logs-message">Loading logs...</p>
-        ) : filteredLogs.length === 0 ? (
+        ) : logs.length === 0 ? (
           <p className="logs-message">No logs found.</p>
         ) : (
           <div className="logs-table-scroll">
@@ -185,7 +181,7 @@ function LogsExplorer() {
               </thead>
 
               <tbody>
-                {paginatedLogs.map((log) => (
+                {logs.map((log) => (
                   <tr key={log.id}>
                     <td>LOG-{String(log.id).padStart(3, "0")}</td>
                     <td>{log.timestamp || "N/A"}</td>
@@ -214,12 +210,11 @@ function LogsExplorer() {
           </div>
         )}
 
-        {!loading && filteredLogs.length > 0 && (
+        {!loading && totalLogs > 0 && (
           <div className="logs-pagination">
             <p>
               Showing {startIndex + 1}–
-              {Math.min(startIndex + logsPerPage, filteredLogs.length)} of{" "}
-              {filteredLogs.length} logs
+              {Math.min(startIndex + logs.length, totalLogs)} of {totalLogs} logs
             </p>
 
             <div className="pagination-buttons">
@@ -236,7 +231,7 @@ function LogsExplorer() {
 
               <button
                 onClick={() => setCurrentPage((page) => page + 1)}
-                disabled={currentPage === totalPages}
+                disabled={currentPage >= totalPages}
               >
                 Next
               </button>

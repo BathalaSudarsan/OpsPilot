@@ -7,6 +7,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+from sqlalchemy import String
 
 from app.database import get_db
 from app.models import Log, Incident, IngestionBatch
@@ -129,14 +130,30 @@ def get_dashboard_stats(request: LogRequest):
     }
 
 
+
 @router.get("")
 def get_saved_logs(
-    skip: int = 0,
-    limit: int = Query(default=100, ge=1, le=500),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=10, ge=1, le=500),
+    search: str = "",
+    severity: str = "ALL",
     db: Session = Depends(get_db)
 ):
+    query = db.query(Log)
+
+    if search:
+        query = query.filter(
+            (Log.message.ilike(f"%{search}%")) |
+            (Log.id.cast(String).ilike(f"%{search}%"))
+        )
+
+    if severity != "ALL":
+        query = query.filter(Log.severity == severity.upper())
+
+    total_logs = query.count()
+
     logs = (
-        db.query(Log)
+        query
         .order_by(Log.id.desc())
         .offset(skip)
         .limit(limit)
@@ -144,7 +161,7 @@ def get_saved_logs(
     )
 
     return {
-        "total_logs": db.query(Log).count(),
+        "total_logs": total_logs,
         "logs": [
             {
                 "id": log.id,
@@ -156,6 +173,7 @@ def get_saved_logs(
             for log in logs
         ]
     }
+
 
 
 @router.get("/incidents")
