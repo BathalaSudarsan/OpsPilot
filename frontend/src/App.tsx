@@ -2,11 +2,17 @@
 import "./App.css";
 import { useEffect, useState } from "react";
 import LogAnalyzer from "./LogAnalyzer";
+import LogsExplorer from "./LogsExplorer";
 import Dashboard from "./Dashboard";
 import Incidents from "./Incidents";
 import Analytics from "./Analytics";
 
-type Page = "dashboard" | "logs" | "incidents" | "analytics";
+type Page =
+  | "dashboard"
+  | "logs"
+  | "logs-explorer"
+  | "incidents"
+  | "analytics";
 
 function getInitialPage(): Page {
   const hash = window.location.hash.replace("#", "");
@@ -14,6 +20,7 @@ function getInitialPage(): Page {
   const validPages: Page[] = [
     "dashboard",
     "logs",
+    "logs-explorer",
     "incidents",
     "analytics",
   ];
@@ -65,6 +72,14 @@ function App() {
           </a>
 
           <a
+            className={`nav-link ${activePage === "logs-explorer" ? "active" : ""}`}
+            href="#logs-explorer"
+            onClick={() => setActivePage("logs-explorer")}
+          >
+            ⌕ Logs Explorer
+          </a>
+
+          <a
             className={`nav-link ${activePage === "incidents" ? "active" : ""}`}
             href="#incidents"
             onClick={() => setActivePage("incidents")}
@@ -85,6 +100,7 @@ function App() {
       <main className="main-content">
         {activePage === "dashboard" && <Dashboard />}
         {activePage === "logs" && <LogAnalyzer />}
+        {activePage === "logs-explorer" && <LogsExplorer />}
         {activePage === "incidents" && <Incidents />}
         {activePage === "analytics" && <Analytics />}
       </main>

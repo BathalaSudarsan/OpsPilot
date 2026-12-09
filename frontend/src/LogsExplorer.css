@@ -1,0 +1,397 @@
+
+.logs-explorer {
+  width: 100%;
+  color: #1e293b;
+}
+
+.logs-explorer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.logs-explorer-header h1 {
+  margin: 5px 0;
+  font-size: 25px;
+}
+
+.logs-explorer .breadcrumb {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.logs-subtitle {
+  margin: 5px 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.logs-refresh-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: white;
+  color: #334155;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.logs-refresh-button:hover {
+  background: #f1f5f9;
+}
+
+.logs-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 13px;
+  margin-bottom: 20px;
+}
+
+.logs-summary-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 15px 16px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.logs-summary-card svg {
+  width: 21px;
+  height: 21px;
+  color: #64748b;
+}
+
+.logs-summary-card p {
+  margin: 0 0 4px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.logs-summary-card h2 {
+  margin: 0;
+  font-size: 21px;
+}
+
+.logs-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 17px;
+}
+
+.logs-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1;
+  max-width: 420px;
+  min-width: 150px;
+  padding: 8px 11px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+}
+
+.logs-search svg {
+  flex-shrink: 0;
+  color: #94a3b8;
+}
+
+.logs-search input {
+  width: 100%;
+  border: none;
+  outline: none;
+  font-size: 12px;
+}
+
+.logs-toolbar select {
+  min-width: 155px;
+  padding: 9px 11px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: white;
+  color: #475569;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.logs-table-container {
+  overflow: hidden;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.logs-table-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 17px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.logs-table-heading h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.logs-table-heading span {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.logs-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.logs-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.logs-table th {
+  padding: 12px 15px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.logs-table td {
+  padding: 13px 15px;
+  border-top: 1px solid #f1f5f9;
+  color: #475569;
+  font-size: 12px;
+  vertical-align: middle;
+}
+
+.logs-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.logs-table td:last-child {
+  min-width: 250px;
+  color: #334155;
+}
+
+.log-severity {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.log-severity.info {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.log-severity.warning {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.log-severity.error {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.log-severity.critical {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.logs-message,
+.logs-error {
+  padding: 25px;
+  color: #64748b;
+  text-align: center;
+  font-size: 13px;
+}
+
+.logs-error {
+  color: #b91c1c;
+}
+
+/* Log Details Modal */
+
+.log-view-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: white;
+  color: #475569;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.log-view-button:hover {
+  background: #eff6ff;
+  color: #2563eb;
+  border-color: #93c5fd;
+}
+
+.log-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.log-modal {
+  width: 100%;
+  max-width: 560px;
+  overflow: hidden;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+}
+
+.log-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 19px 22px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.log-modal-header h2 {
+  margin: 0;
+  color: #1e293b;
+  font-size: 18px;
+}
+
+.log-modal-header p {
+  margin: 5px 0 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.log-modal-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.log-modal-close:hover {
+  background: #f1f5f9;
+}
+
+.log-modal-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  padding: 22px;
+}
+
+.log-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.log-detail-item > span,
+.log-detail-message > span {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.log-detail-item strong {
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.log-detail-message {
+  grid-column: 1 / -1;
+}
+
+.log-detail-message p {
+  margin: 9px 0 0;
+  padding: 13px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.log-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 13px 22px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.log-modal-footer button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  background: #2563eb;
+  color: white;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.log-modal-footer button:hover {
+  background: #1d4ed8;
+}
+
+@media (max-width: 700px) {
+  .logs-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .logs-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .logs-search {
+    max-width: none;
+  }
+
+  .logs-toolbar select {
+    width: 100%;
+  }
+
+  .logs-explorer-header {
+    align-items: flex-start;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 500px) {
+  .log-modal-body {
+    grid-template-columns: 1fr;
+  }
+
+  .log-detail-message {
+    grid-column: auto;
+  }
+}
