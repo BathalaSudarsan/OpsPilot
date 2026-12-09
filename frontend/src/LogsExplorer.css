@@ -460,3 +460,32 @@
     justify-content: space-between;
   }
 }
+
+
+
+.logs-toolbar .logs-refresh-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 14px;
+  border: 1px solid #2563eb;
+  border-radius: 7px;
+  background: #2563eb;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.logs-toolbar .logs-refresh-button:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.logs-toolbar .logs-refresh-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+

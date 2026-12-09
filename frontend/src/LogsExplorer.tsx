@@ -7,6 +7,7 @@ import {
   AlertCircle,
   X,
   Eye,
+  Download,
 } from "lucide-react";
 import "./LogsExplorer.css";
 
@@ -71,6 +72,105 @@ function LogsExplorer() {
       );
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function exportFilteredLogs() {
+    try {
+      setError("");
+
+      const allLogs: LogEntry[] = [];
+      const exportLimit = 500;
+      let skip = 0;
+      let total = 0;
+
+      do {
+        const params = new URLSearchParams({
+          skip: String(skip),
+          limit: String(exportLimit),
+          search,
+          severity: severityFilter,
+          sort_by: sortBy,
+          sort_order: sortOrder,
+        });
+
+        const response = await fetch(
+          `http://127.0.0.1:8000/logs?${params.toString()}`
+        );
+
+        if (!response.ok) {
+          throw new Error(`Export failed: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        total = data.total_logs;
+        allLogs.push(...data.logs);
+        skip += exportLimit;
+      } while (skip < total);
+
+      if (allLogs.length === 0) {
+        setError("No logs available to export.");
+        return;
+      }
+
+      const headers = [
+        "Log ID",
+        "Timestamp",
+        "Severity",
+        "Message",
+        "Line Number",
+      ];
+
+      const escapeCsvValue = (value: unknown) => {
+        let text = String(value ?? "");
+
+        // Prevent CSV formula injection
+        if (/^[=+\-@\t\r]/.test(text)) {
+          text = "'" + text;
+        }
+
+        // Escape double quotes
+        return `"${text.replace(/"/g, '""')}"`;
+      };
+
+      const rows = allLogs.map((log) =>
+        [
+          log.id,
+          log.timestamp,
+          log.severity,
+          log.message,
+          log.line_number,
+        ]
+          .map(escapeCsvValue)
+          .join(",")
+      );
+
+      const csv = [
+        headers.map(escapeCsvValue).join(","),
+        ...rows,
+      ].join("\n");
+
+      const blob = new Blob(["\uFEFF" + csv], {
+        type: "text/csv;charset=utf-8;",
+      });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = "opspilot-filtered-logs.csv";
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      // Release the object URL after the download starts
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to export logs"
+      );
     }
   }
 
@@ -182,6 +282,15 @@ function LogsExplorer() {
           <option value="desc">Descending</option>
           <option value="asc">Ascending</option>
         </select>
+
+        <button
+          className="logs-refresh-button"
+          onClick={exportFilteredLogs}
+          disabled={loading || totalLogs === 0}
+        >
+          <Download size={15} />
+          Export CSV
+        </button>
       </section>
 
       {error && <p className="logs-error">{error}</p>}
