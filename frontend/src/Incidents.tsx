@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 
 type IncidentStatus = "Open" | "Acknowledged" | "Resolved";
+type SeverityFilter = "ALL" | "CRITICAL" | "ERROR" | "WARNING";
+type StatusFilter = "ALL" | IncidentStatus;
 
 interface Incident {
   incident_id: number;
@@ -22,13 +24,12 @@ interface Incident {
   recommended_actions: string[];
 }
 
-type SeverityFilter = "ALL" | "CRITICAL" | "ERROR" | "WARNING";
-
 function Incidents() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<SeverityFilter>("ALL");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [search, setSearch] = useState("");
   const [selectedIncident, setSelectedIncident] =
     useState<Incident | null>(null);
@@ -59,17 +60,14 @@ function Incidents() {
   }
 
   useEffect(() => {
-  async function loadIncidents() {
-    await fetchIncidents();
-  }
+    async function loadIncidents() {
+      await fetchIncidents();
+    }
 
-  loadIncidents();
-}, []);
+    loadIncidents();
+  }, []);
 
-  async function updateStatus(
-    id: number,
-    status: IncidentStatus
-  ) {
+  async function updateStatus(id: number, status: IncidentStatus) {
     try {
       setUpdatingId(id);
       setError("");
@@ -119,11 +117,14 @@ function Incidents() {
     const matchesSeverity =
       filter === "ALL" || incident.severity === filter;
 
+    const matchesStatus =
+      statusFilter === "ALL" || incident.status === statusFilter;
+
     const matchesSearch = incident.title
       .toLowerCase()
       .includes(search.toLowerCase());
 
-    return matchesSeverity && matchesSearch;
+    return matchesSeverity && matchesStatus && matchesSearch;
   });
 
   const criticalCount = incidents.filter(
@@ -214,22 +215,32 @@ function Incidents() {
           />
         </div>
 
-        <div className="incident-filters">
-          {(["ALL", "CRITICAL", "ERROR", "WARNING"] as const).map(
-            (level) => (
-              <button
-                key={level}
-                className={
-                  filter === level
-                    ? "filter-button active"
-                    : "filter-button"
-                }
-                onClick={() => setFilter(level)}
-              >
-                {level}
-              </button>
-            )
-          )}
+        <div className="incident-filter-dropdowns">
+          <select
+            aria-label="Filter by severity"
+            value={filter}
+            onChange={(event) =>
+              setFilter(event.target.value as SeverityFilter)
+            }
+          >
+            <option value="ALL">All Severities</option>
+            <option value="CRITICAL">Critical</option>
+            <option value="ERROR">Error</option>
+            <option value="WARNING">Warning</option>
+          </select>
+
+          <select
+            aria-label="Filter by status"
+            value={statusFilter}
+            onChange={(event) =>
+              setStatusFilter(event.target.value as StatusFilter)
+            }
+          >
+            <option value="ALL">All Statuses</option>
+            <option value="Open">Open</option>
+            <option value="Acknowledged">Acknowledged</option>
+            <option value="Resolved">Resolved</option>
+          </select>
         </div>
       </section>
 
