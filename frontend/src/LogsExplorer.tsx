@@ -29,6 +29,9 @@ function LogsExplorer() {
     useState<SeverityFilter>("ALL");
   const [selectedLog, setSelectedLog] = useState<LogEntry | null>(null);
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const logsPerPage = 10;
+
   async function fetchLogs() {
     try {
       setLoading(true);
@@ -54,11 +57,7 @@ function LogsExplorer() {
   }
 
   useEffect(() => {
-    async function loadLogs() {
-      await fetchLogs();
-    }
-
-    loadLogs();
+    fetchLogs();
   }, []);
 
   const filteredLogs = logs.filter((log) => {
@@ -71,6 +70,14 @@ function LogsExplorer() {
 
     return matchesSeverity && matchesSearch;
   });
+
+  const totalPages = Math.ceil(filteredLogs.length / logsPerPage);
+  const startIndex = (currentPage - 1) * logsPerPage;
+
+  const paginatedLogs = filteredLogs.slice(
+    startIndex,
+    startIndex + logsPerPage
+  );
 
   const criticalCount = logs.filter(
     (log) => log.severity === "CRITICAL"
@@ -130,15 +137,19 @@ function LogsExplorer() {
             type="text"
             placeholder="Search log messages or ID..."
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setCurrentPage(1);
+            }}
           />
         </div>
 
         <select
           value={severityFilter}
-          onChange={(event) =>
-            setSeverityFilter(event.target.value as SeverityFilter)
-          }
+          onChange={(event) => {
+            setSeverityFilter(event.target.value as SeverityFilter);
+            setCurrentPage(1);
+          }}
         >
           <option value="ALL">All Severities</option>
           <option value="INFO">Info</option>
@@ -174,7 +185,7 @@ function LogsExplorer() {
               </thead>
 
               <tbody>
-                {filteredLogs.map((log) => (
+                {paginatedLogs.map((log) => (
                   <tr key={log.id}>
                     <td>LOG-{String(log.id).padStart(3, "0")}</td>
                     <td>{log.timestamp || "N/A"}</td>
@@ -202,6 +213,36 @@ function LogsExplorer() {
             </table>
           </div>
         )}
+
+        {!loading && filteredLogs.length > 0 && (
+          <div className="logs-pagination">
+            <p>
+              Showing {startIndex + 1}–
+              {Math.min(startIndex + logsPerPage, filteredLogs.length)} of{" "}
+              {filteredLogs.length} logs
+            </p>
+
+            <div className="pagination-buttons">
+              <button
+                onClick={() => setCurrentPage((page) => page - 1)}
+                disabled={currentPage === 1}
+              >
+                Previous
+              </button>
+
+              <span>
+                Page {currentPage} of {totalPages}
+              </span>
+
+              <button
+                onClick={() => setCurrentPage((page) => page + 1)}
+                disabled={currentPage === totalPages}
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {selectedLog && (
@@ -216,9 +257,7 @@ function LogsExplorer() {
             <div className="log-modal-header">
               <div>
                 <h2>Log Details</h2>
-                <p>
-                  LOG-{String(selectedLog.id).padStart(3, "0")}
-                </p>
+                <p>LOG-{String(selectedLog.id).padStart(3, "0")}</p>
               </div>
 
               <button
