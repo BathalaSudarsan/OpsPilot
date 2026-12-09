@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, type ChangeEvent } from "react";
 import {
   Activity,
   AlertCircle,
@@ -7,6 +7,10 @@ import {
   Loader2,
   Search,
   Save,
+  Upload,
+  FileText,
+  X,
+  Download,
 } from "lucide-react";
 import "./LogAnalyzer.css";
 
@@ -37,6 +41,40 @@ interface AnalysisResult {
   incidents: Incident[];
 }
 
+// Escape CSV values safely.
+const escapeCsvValue = (value: unknown): string => {
+  const text = String(value ?? "");
+  return `"${text.replace(/"/g, '""')}"`;
+};
+
+// Create and download a CSV file.
+const downloadCsv = (
+  filename: string,
+  headers: string[],
+  rows: unknown[][]
+) => {
+  const csvContent = [
+    headers.map(escapeCsvValue).join(","),
+    ...rows.map((row) => row.map(escapeCsvValue).join(",")),
+  ].join("\r\n");
+
+  const blob = new Blob(["\uFEFF" + csvContent], {
+    type: "text/csv;charset=utf-8;",
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = filename;
+
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  URL.revokeObjectURL(url);
+};
+
 function LogAnalyzer() {
   const [logText, setLogText] = useState("");
   const [result, setResult] = useState<AnalysisResult | null>(null);
@@ -44,6 +82,68 @@ function LogAnalyzer() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
+  const [selectedFile, setSelectedFile] = useState("");
+
+  const handleFileUpload = async (
+    event: ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    setError("");
+    setSaveMessage("");
+    setResult(null);
+
+    const allowedExtensions = [".log", ".txt"];
+    const fileExtension = file.name
+      .substring(file.name.lastIndexOf("."))
+      .toLowerCase();
+
+    if (!allowedExtensions.includes(fileExtension)) {
+      setError("Only .log and .txt files are supported.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("File size must not exceed 5 MB.");
+      event.target.value = "";
+      return;
+    }
+
+    try {
+      const content = await file.text();
+
+      if (!content.trim()) {
+        setError("The selected file is empty.");
+        event.target.value = "";
+        return;
+      }
+
+      setLogText(content);
+      setSelectedFile(file.name);
+    } catch {
+      setError("Unable to read the selected file.");
+      event.target.value = "";
+    }
+  };
+
+  const clearFile = () => {
+    setSelectedFile("");
+    setLogText("");
+    setResult(null);
+    setError("");
+    setSaveMessage("");
+
+    const fileInput = document.getElementById(
+      "log-file-input"
+    ) as HTMLInputElement | null;
+
+    if (fileInput) {
+      fileInput.value = "";
+    }
+  };
 
   const analyzeLogs = async () => {
     if (!logText.trim()) {
@@ -130,6 +230,56 @@ function LogAnalyzer() {
     }
   };
 
+  // Export analyzed log entries.
+  const exportLogsCsv = () => {
+    if (!result || result.logs.length === 0) return;
+
+    const headers = [
+      "Line Number",
+      "Timestamp",
+      "Severity",
+      "Message",
+      "Error",
+    ];
+
+    const rows = result.logs.map((log) => [
+      log.line_number,
+      log.timestamp ?? "",
+      log.severity ?? "INVALID",
+      log.message ?? "",
+      log.error ?? "",
+    ]);
+
+    downloadCsv("opspilot-logs.csv", headers, rows);
+  };
+
+  // Export detected incidents.
+  const exportIncidentsCsv = () => {
+    if (!result || result.incidents.length === 0) return;
+
+    const headers = [
+      "Incident ID",
+      "Title",
+      "Severity",
+      "Occurrences",
+      "Affected Lines",
+      "Possible Causes",
+      "Recommended Actions",
+    ];
+
+    const rows = result.incidents.map((incident) => [
+      incident.incident_id,
+      incident.title,
+      incident.severity,
+      incident.occurrences,
+      incident.affected_lines.join("; "),
+      incident.possible_causes.join("; "),
+      incident.recommended_actions.join("; "),
+    ]);
+
+    downloadCsv("opspilot-incidents.csv", headers, rows);
+  };
+
   return (
     <div className="analyzer-page">
       <div className="analyzer-heading">
@@ -150,7 +300,43 @@ function LogAnalyzer() {
 
       <section className="analyzer-panel">
         <h3>Log Input</h3>
-        <p>Paste your application logs below.</p>
+        <p>Upload a log file or paste your application logs below.</p>
+
+        <div className="file-upload-area">
+          <input
+            id="log-file-input"
+            type="file"
+            accept=".log,.txt,text/plain"
+            onChange={handleFileUpload}
+            hidden
+          />
+
+          <label
+            htmlFor="log-file-input"
+            className="file-upload-button"
+          >
+            <Upload size={18} />
+            Choose Log File
+          </label>
+
+          <span className="file-upload-hint">
+            Supported: .log, .txt · Maximum 5 MB
+          </span>
+
+          {selectedFile && (
+            <div className="selected-file">
+              <FileText size={17} />
+              <span>{selectedFile}</span>
+              <button
+                type="button"
+                onClick={clearFile}
+                title="Remove file"
+              >
+                <X size={16} />
+              </button>
+            </div>
+          )}
+        </div>
 
         <textarea
           value={logText}
@@ -159,6 +345,7 @@ function LogAnalyzer() {
             setResult(null);
             setSaveMessage("");
             setError("");
+            setSelectedFile("");
           }}
           placeholder={
             "[2026-12-08 10:00:00] [INFO] Application started\n[2026-12-08 10:01:00] [ERROR] Database connection failed"
@@ -234,6 +421,31 @@ function LogAnalyzer() {
             <div className="analysis-stat">
               <span>Total Incidents</span>
               <strong>{result.total_incidents}</strong>
+            </div>
+          </section>
+
+          <section className="analyzer-panel">
+            <h3>Export Reports</h3>
+            <p>Download your analysis results as CSV files.</p>
+
+            <div className="export-actions">
+              <button
+                className="export-button"
+                onClick={exportLogsCsv}
+                disabled={result.logs.length === 0}
+              >
+                <Download size={16} />
+                Export Logs (CSV)
+              </button>
+
+              <button
+                className="export-button"
+                onClick={exportIncidentsCsv}
+                disabled={result.incidents.length === 0}
+              >
+                <Download size={16} />
+                Export Incidents (CSV)
+              </button>
             </div>
           </section>
 
