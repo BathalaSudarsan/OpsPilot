@@ -8,10 +8,16 @@ import {
   Clock,
   RefreshCw,
   Search,
+  X,
 } from "lucide-react";
 
 type IncidentStatus = "Open" | "Acknowledged" | "Resolved";
-type SeverityFilter = "ALL" | "CRITICAL" | "ERROR" | "WARNING";
+type SeverityFilter =
+  | "ALL"
+  | "CRITICAL"
+  | "ERROR"
+  | "WARNING"
+  | "INFO";
 type StatusFilter = "ALL" | IncidentStatus;
 
 interface Incident {
@@ -113,6 +119,12 @@ function Incidents() {
     }
   }
 
+  function clearFilters() {
+    setSearch("");
+    setFilter("ALL");
+    setStatusFilter("ALL");
+  }
+
   const filteredIncidents = incidents.filter((incident) => {
     const matchesSeverity =
       filter === "ALL" || incident.severity === filter;
@@ -120,9 +132,14 @@ function Incidents() {
     const matchesStatus =
       statusFilter === "ALL" || incident.status === statusFilter;
 
-    const matchesSearch = incident.title
-      .toLowerCase()
-      .includes(search.toLowerCase());
+    const searchValue = search.trim().toLowerCase();
+
+    const matchesSearch =
+      incident.title.toLowerCase().includes(searchValue) ||
+      String(incident.incident_id).includes(searchValue) ||
+      `inc-${String(incident.incident_id).padStart(3, "0")}`
+        .toLowerCase()
+        .includes(searchValue);
 
     return matchesSeverity && matchesStatus && matchesSearch;
   });
@@ -135,9 +152,18 @@ function Incidents() {
     (incident) => incident.severity === "ERROR"
   ).length;
 
+  const warningCount = incidents.filter(
+    (incident) => incident.severity === "WARNING"
+  ).length;
+
   const resolvedCount = incidents.filter(
     (incident) => incident.status === "Resolved"
   ).length;
+
+  const hasActiveFilters =
+    search.trim() !== "" ||
+    filter !== "ALL" ||
+    statusFilter !== "ALL";
 
   if (loading) {
     return <div className="main-content">Loading incidents...</div>;
@@ -209,7 +235,7 @@ function Incidents() {
           <Search size={17} />
           <input
             type="text"
-            placeholder="Search incidents..."
+            placeholder="Search by incident title or ID..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -227,6 +253,7 @@ function Incidents() {
             <option value="CRITICAL">Critical</option>
             <option value="ERROR">Error</option>
             <option value="WARNING">Warning</option>
+            <option value="INFO">Info</option>
           </select>
 
           <select
@@ -241,8 +268,28 @@ function Incidents() {
             <option value="Acknowledged">Acknowledged</option>
             <option value="Resolved">Resolved</option>
           </select>
+
+          {hasActiveFilters && (
+            <button
+              className="clear-filters-button"
+              onClick={clearFilters}
+            >
+              <X size={14} />
+              Clear Filters
+            </button>
+          )}
         </div>
       </section>
+
+      <div className="incident-results-info">
+        <p>
+          Showing <strong>{filteredIncidents.length}</strong> of{" "}
+          <strong>{incidents.length}</strong> incidents
+        </p>
+        <p>
+          Warnings: <strong>{warningCount}</strong>
+        </p>
+      </div>
 
       <section className="incident-list">
         {filteredIncidents.length === 0 ? (
