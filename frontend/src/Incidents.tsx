@@ -10,20 +10,19 @@ import {
   Search,
 } from "lucide-react";
 
+type IncidentStatus = "Open" | "Acknowledged" | "Resolved";
+
 interface Incident {
   incident_id: number;
   title: string;
   severity: string;
   occurrences: number;
-  affected_lines: number[];
+  status: IncidentStatus;
   possible_causes: string[];
   recommended_actions: string[];
 }
 
 type SeverityFilter = "ALL" | "CRITICAL" | "ERROR" | "WARNING";
-type IncidentStatus = "OPEN" | "INVESTIGATING" | "RESOLVED";
-
-
 
 function Incidents() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
@@ -33,7 +32,7 @@ function Incidents() {
   const [search, setSearch] = useState("");
   const [selectedIncident, setSelectedIncident] =
     useState<Incident | null>(null);
-  const [statuses, setStatuses] = useState<Record<number, IncidentStatus>>({});
+  const [updatingId, setUpdatingId] = useState<number | null>(null);
 
   async function fetchIncidents() {
     try {
@@ -41,8 +40,8 @@ function Incidents() {
       setError("");
 
       const response = await fetch(
-  "http://127.0.0.1:8000/logs/incidents"
-);
+        "http://127.0.0.1:8000/logs/incidents"
+      );
 
       if (!response.ok) {
         throw new Error(`API request failed: ${response.status}`);
@@ -67,6 +66,55 @@ function Incidents() {
   loadIncidents();
 }, []);
 
+  async function updateStatus(
+    id: number,
+    status: IncidentStatus
+  ) {
+    try {
+      setUpdatingId(id);
+      setError("");
+
+      const response = await fetch(
+        `http://127.0.0.1:8000/logs/incidents/${id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ status }),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Status update failed: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      setIncidents((previous) =>
+        previous.map((incident) =>
+          incident.incident_id === id
+            ? { ...incident, status: data.status }
+            : incident
+        )
+      );
+
+      setSelectedIncident((previous) =>
+        previous && previous.incident_id === id
+          ? { ...previous, status: data.status }
+          : previous
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to update incident status."
+      );
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
   const filteredIncidents = incidents.filter((incident) => {
     const matchesSeverity =
       filter === "ALL" || incident.severity === filter;
@@ -86,18 +134,15 @@ function Incidents() {
     (incident) => incident.severity === "ERROR"
   ).length;
 
-  function updateStatus(id: number, status: IncidentStatus) {
-    setStatuses((previous) => ({
-      ...previous,
-      [id]: status,
-    }));
-  }
+  const resolvedCount = incidents.filter(
+    (incident) => incident.status === "Resolved"
+  ).length;
 
   if (loading) {
     return <div className="main-content">Loading incidents...</div>;
   }
 
-  if (error) {
+  if (error && incidents.length === 0) {
     return (
       <div className="main-content">
         <h2>Incident Management</h2>
@@ -121,6 +166,8 @@ function Incidents() {
           <RefreshCw size={15} /> Refresh
         </button>
       </header>
+
+      {error && <p className="analyzer-error">{error}</p>}
 
       <section className="incident-summary">
         <div className="incident-summary-card">
@@ -151,11 +198,7 @@ function Incidents() {
           <CheckCircle />
           <div>
             <p>Resolved</p>
-            <h2>
-              {Object.values(statuses).filter(
-                (status) => status === "RESOLVED"
-              ).length}
-            </h2>
+            <h2>{resolvedCount}</h2>
           </div>
         </div>
       </section>
@@ -176,7 +219,11 @@ function Incidents() {
             (level) => (
               <button
                 key={level}
-                className={filter === level ? "filter-button active" : "filter-button"}
+                className={
+                  filter === level
+                    ? "filter-button active"
+                    : "filter-button"
+                }
                 onClick={() => setFilter(level)}
               >
                 {level}
@@ -191,12 +238,16 @@ function Incidents() {
           <p className="empty-incidents">No incidents found.</p>
         ) : (
           filteredIncidents.map((incident) => (
-            <article className="incident-card" key={incident.incident_id}>
+            <article
+              className="incident-card"
+              key={incident.incident_id}
+            >
               <div className="incident-card-main">
                 <div>
                   <span className="incident-id">
                     INC-{String(incident.incident_id).padStart(3, "0")}
                   </span>
+
                   <span
                     className={`severity-badge ${incident.severity.toLowerCase()}`}
                   >
@@ -206,9 +257,7 @@ function Incidents() {
 
                 <h3>{incident.title}</h3>
                 <p>{incident.occurrences} occurrences</p>
-                <p>
-                  Status: {statuses[incident.incident_id] || "OPEN"}
-                </p>
+                <p>Status: {incident.status}</p>
               </div>
 
               <button
@@ -235,6 +284,7 @@ function Incidents() {
             <p className="breadcrumb">
               INC-{String(selectedIncident.incident_id).padStart(3, "0")}
             </p>
+
             <h2>{selectedIncident.title}</h2>
 
             <span
@@ -252,14 +302,18 @@ function Incidents() {
 
             <h3>Recommended Actions</h3>
             <ul>
-              {selectedIncident.recommended_actions.map((action, index) => (
-                <li key={index}>{action}</li>
-              ))}
+              {selectedIncident.recommended_actions.map(
+                (action, index) => (
+                  <li key={index}>{action}</li>
+                )
+              )}
             </ul>
 
             <h3>Update Incident Status</h3>
+
             <select
-              value={statuses[selectedIncident.incident_id] || "OPEN"}
+              value={selectedIncident.status}
+              disabled={updatingId === selectedIncident.incident_id}
               onChange={(event) =>
                 updateStatus(
                   selectedIncident.incident_id,
@@ -267,10 +321,14 @@ function Incidents() {
                 )
               }
             >
-              <option value="OPEN">Open</option>
-              <option value="INVESTIGATING">Investigating</option>
-              <option value="RESOLVED">Resolved</option>
+              <option value="Open">Open</option>
+              <option value="Acknowledged">Acknowledged</option>
+              <option value="Resolved">Resolved</option>
             </select>
+
+            {updatingId === selectedIncident.incident_id && (
+              <p>Updating status...</p>
+            )}
           </div>
         </div>
       )}

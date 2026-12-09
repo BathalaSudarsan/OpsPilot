@@ -1,23 +1,27 @@
 
 import json
+import hashlib
 from collections import Counter
-from fastapi import APIRouter, Depends, Query
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Query, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Log, Incident
+from app.models import Log, Incident, IngestionBatch
 from app.services.log_analyzer import analyze_logs
 from app.services.incident_service import detect_incidents
-
-import hashlib
-from app.models import IngestionBatch
 
 router = APIRouter()
 
 
 class LogRequest(BaseModel):
     log_text: str
+
+
+class IncidentStatusUpdate(BaseModel):
+    status: Literal["Open", "Acknowledged", "Resolved"]
 
 
 @router.post("/analyze")
@@ -38,6 +42,7 @@ def ingest_logs(
     db: Session = Depends(get_db)
 ):
     analysis = analyze_logs(request.log_text)
+
     batch_hash = hashlib.sha256(
         request.log_text.strip().encode("utf-8")
     ).hexdigest()
@@ -179,6 +184,33 @@ def get_saved_incidents(db: Session = Depends(get_db)):
             }
             for incident in incidents
         ]
+    }
+
+
+@router.patch("/incidents/{incident_id}")
+def update_incident_status(
+    incident_id: int,
+    request: IncidentStatusUpdate,
+    db: Session = Depends(get_db)
+):
+    incident = db.query(Incident).filter(
+        Incident.id == incident_id
+    ).first()
+
+    if not incident:
+        raise HTTPException(
+            status_code=404,
+            detail="Incident not found"
+        )
+
+    incident.status = request.status
+    db.commit()
+    db.refresh(incident)
+
+    return {
+        "message": "Incident status updated successfully",
+        "incident_id": incident.id,
+        "status": incident.status
     }
 
 

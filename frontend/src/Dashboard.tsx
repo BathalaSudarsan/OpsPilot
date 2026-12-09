@@ -1,7 +1,6 @@
 
 import { useEffect, useState } from "react";
 
-
 interface Incident {
   incident_id: number;
   title: string;
@@ -9,6 +8,10 @@ interface Incident {
   occurrences: number;
   possible_causes: string[];
   recommended_actions: string[];
+}
+
+interface SavedIncident extends Incident {
+  status: "Open" | "Acknowledged" | "Resolved";
 }
 
 interface DashboardStats {
@@ -19,43 +22,66 @@ interface DashboardStats {
   incidents: Incident[];
 }
 
-
-
 function Dashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [incidents, setIncidents] = useState<SavedIncident[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   useEffect(() => {
-    async function fetchDashboardStats() {
-      try {
-        const response = await fetch(
-  "http://127.0.0.1:8000/logs/dashboard/stats"
-);
+    let isMounted = true;
 
-        if (!response.ok) {
-          throw new Error(`API request failed: ${response.status}`);
+    async function fetchDashboardData() {
+      try {
+        const [statsResponse, incidentsResponse] = await Promise.all([
+          fetch("http://127.0.0.1:8000/logs/dashboard/stats"),
+          fetch("http://127.0.0.1:8000/logs/incidents"),
+        ]);
+
+        if (!statsResponse.ok || !incidentsResponse.ok) {
+          throw new Error("Unable to fetch dashboard data");
         }
 
-        const data: DashboardStats = await response.json();
-        setStats(data);
+        const statsData: DashboardStats = await statsResponse.json();
+        const incidentsData = await incidentsResponse.json();
+
+        if (isMounted) {
+          setStats(statsData);
+          setIncidents(incidentsData.incidents);
+          setLastUpdated(new Date());
+          setError("");
+        }
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Unable to load dashboard"
-        );
+        if (isMounted) {
+          setError(
+            err instanceof Error ? err.message : "Unable to load dashboard"
+          );
+        }
       } finally {
-        setLoading(false);
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     }
 
-    fetchDashboardStats();
+    fetchDashboardData();
+
+    const intervalId = window.setInterval(() => {
+      fetchDashboardData();
+    }, 10000);
+
+    return () => {
+      isMounted = false;
+      window.clearInterval(intervalId);
+    };
   }, []);
 
   if (loading) {
     return <div className="main-content">Loading dashboard...</div>;
   }
 
-  if (error) {
+  if (error && !stats) {
     return <div className="main-content">Dashboard Error: {error}</div>;
   }
 
@@ -67,6 +93,18 @@ function Dashboard() {
     (total, count) => total + count,
     0
   );
+
+  const openCount = incidents.filter(
+    (incident) => incident.status === "Open"
+  ).length;
+
+  const acknowledgedCount = incidents.filter(
+    (incident) => incident.status === "Acknowledged"
+  ).length;
+
+  const resolvedCount = incidents.filter(
+    (incident) => incident.status === "Resolved"
+  ).length;
 
   return (
     <>
@@ -84,11 +122,25 @@ function Dashboard() {
       <section className="welcome">
         <div>
           <h2>Welcome to OpsPilot</h2>
-          <p>Monitor application health and investigate incidents from one place.</p>
+          <p>
+            Monitor application health and investigate incidents from one
+            place.
+          </p>
         </div>
         <span className="live-indicator">
           <span className="status-dot" /> API Connected
         </span>
+      </section>
+
+      <section className="panel" style={{ padding: "16px", marginBottom: "20px" }}>
+        <p>
+          <strong>Auto-refresh:</strong> Every 10 seconds
+        </p>
+        <p>
+          <strong>Last Updated:</strong>{" "}
+          {lastUpdated ? lastUpdated.toLocaleTimeString() : "Not available"}
+        </p>
+        {error && <p style={{ color: "red" }}>Refresh failed: {error}</p>}
       </section>
 
       <section className="stats-grid">
@@ -116,6 +168,30 @@ function Dashboard() {
             {stats.critical_incidents > 0 ? "Issues Found" : "Healthy"}
           </h2>
           <small>Based on analyzed logs</small>
+        </div>
+      </section>
+
+      <section>
+        <h2>Incident Status Overview</h2>
+
+        <div className="stats-grid">
+          <div className="stat-card">
+            <p>Open</p>
+            <h2>{openCount}</h2>
+            <small>Awaiting investigation</small>
+          </div>
+
+          <div className="stat-card">
+            <p>Acknowledged</p>
+            <h2>{acknowledgedCount}</h2>
+            <small>Being investigated</small>
+          </div>
+
+          <div className="stat-card">
+            <p>Resolved</p>
+            <h2>{resolvedCount}</h2>
+            <small>Successfully resolved</small>
+          </div>
         </div>
       </section>
 
