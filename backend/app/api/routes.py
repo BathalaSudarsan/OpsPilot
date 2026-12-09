@@ -131,30 +131,60 @@ def get_dashboard_stats(request: LogRequest):
 
 
 
+
 @router.get("")
 def get_saved_logs(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=10, ge=1, le=500),
     search: str = "",
     severity: str = "ALL",
+    sort_by: str = Query(default="id"),
+    sort_order: str = Query(default="desc"),
     db: Session = Depends(get_db)
 ):
     query = db.query(Log)
 
+    # Search filter
     if search:
         query = query.filter(
             (Log.message.ilike(f"%{search}%")) |
             (Log.id.cast(String).ilike(f"%{search}%"))
         )
 
+    # Severity filter
     if severity != "ALL":
         query = query.filter(Log.severity == severity.upper())
+
+    # Validate sorting column
+    sort_columns = {
+        "id": Log.id,
+        "timestamp": Log.timestamp,
+        "severity": Log.severity
+    }
+
+    if sort_by not in sort_columns:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid sort_by value"
+        )
+
+    if sort_order.lower() not in ["asc", "desc"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid sort_order value"
+        )
+
+    sort_column = sort_columns[sort_by]
+
+    if sort_order.lower() == "asc":
+        query = query.order_by(sort_column.asc())
+    else:
+        query = query.order_by(sort_column.desc())
 
     total_logs = query.count()
 
     logs = (
         query
-        .order_by(Log.id.desc())
         .offset(skip)
         .limit(limit)
         .all()
@@ -173,6 +203,7 @@ def get_saved_logs(
             for log in logs
         ]
     }
+
 
 
 

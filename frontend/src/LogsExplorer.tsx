@@ -19,6 +19,8 @@ interface LogEntry {
 }
 
 type SeverityFilter = "ALL" | "INFO" | "WARNING" | "ERROR" | "CRITICAL";
+type SortField = "id" | "timestamp" | "severity";
+type SortOrder = "asc" | "desc";
 
 function LogsExplorer() {
   const [logs, setLogs] = useState<LogEntry[]>([]);
@@ -28,6 +30,8 @@ function LogsExplorer() {
   const [search, setSearch] = useState("");
   const [severityFilter, setSeverityFilter] =
     useState<SeverityFilter>("ALL");
+  const [sortBy, setSortBy] = useState<SortField>("id");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
   const [selectedLog, setSelectedLog] = useState<LogEntry | null>(null);
 
   const [currentPage, setCurrentPage] = useState(1);
@@ -45,6 +49,8 @@ function LogsExplorer() {
         limit: String(logsPerPage),
         search,
         severity: severityFilter,
+        sort_by: sortBy,
+        sort_order: sortOrder,
       });
 
       const response = await fetch(
@@ -70,7 +76,7 @@ function LogsExplorer() {
 
   useEffect(() => {
     fetchLogs();
-  }, [currentPage, search, severityFilter]);
+  }, [currentPage, search, severityFilter, sortBy, sortOrder]);
 
   const totalPages = Math.ceil(totalLogs / logsPerPage);
   const startIndex = (currentPage - 1) * logsPerPage;
@@ -152,6 +158,29 @@ function LogsExplorer() {
           <option value="WARNING">Warning</option>
           <option value="ERROR">Error</option>
           <option value="CRITICAL">Critical</option>
+        </select>
+
+        <select
+          value={sortBy}
+          onChange={(event) => {
+            setSortBy(event.target.value as SortField);
+            setCurrentPage(1);
+          }}
+        >
+          <option value="id">Sort by Log ID</option>
+          <option value="timestamp">Sort by Timestamp</option>
+          <option value="severity">Sort by Severity</option>
+        </select>
+
+        <select
+          value={sortOrder}
+          onChange={(event) => {
+            setSortOrder(event.target.value as SortOrder);
+            setCurrentPage(1);
+          }}
+        >
+          <option value="desc">Descending</option>
+          <option value="asc">Ascending</option>
         </select>
       </section>
 
