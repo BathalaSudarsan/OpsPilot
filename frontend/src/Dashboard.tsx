@@ -19,10 +19,7 @@ interface DashboardStats {
   incidents: Incident[];
 }
 
-const sampleLogs = `[2026-12-08 10:00:00] [INFO] Application started
-[2026-12-08 10:01:00] [ERROR] Database connection failed
-[2026-12-08 10:02:00] [CRITICAL] Payment service unavailable
-[2026-12-08 10:03:00] [ERROR] Database connection failed`;
+
 
 function Dashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -33,15 +30,8 @@ function Dashboard() {
     async function fetchDashboardStats() {
       try {
         const response = await fetch(
-          "http://127.0.0.1:8000/logs/dashboard/stats",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ log_text: sampleLogs }),
-          }
-        );
+  "http://127.0.0.1:8000/logs/dashboard/stats"
+);
 
         if (!response.ok) {
           throw new Error(`API request failed: ${response.status}`);

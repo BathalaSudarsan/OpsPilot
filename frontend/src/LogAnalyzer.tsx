@@ -1,6 +1,13 @@
 
 import { useState } from "react";
-import { Activity, AlertCircle, CheckCircle, Loader2, Search } from "lucide-react";
+import {
+  Activity,
+  AlertCircle,
+  CheckCircle,
+  Loader2,
+  Search,
+  Save,
+} from "lucide-react";
 import "./LogAnalyzer.css";
 
 interface LogEntry {
@@ -34,7 +41,9 @@ function LogAnalyzer() {
   const [logText, setLogText] = useState("");
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [saveMessage, setSaveMessage] = useState("");
 
   const analyzeLogs = async () => {
     if (!logText.trim()) {
@@ -44,6 +53,7 @@ function LogAnalyzer() {
 
     setLoading(true);
     setError("");
+    setSaveMessage("");
     setResult(null);
 
     try {
@@ -75,14 +85,64 @@ function LogAnalyzer() {
     }
   };
 
+  const saveLogs = async () => {
+    if (!logText.trim() || !result) return;
+
+    setSaving(true);
+    setError("");
+    setSaveMessage("");
+
+    try {
+      const response = await fetch(
+        "http://127.0.0.1:8000/logs/ingest",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ log_text: logText }),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Save failed: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      if (data.duplicate) {
+        setSaveMessage(
+          "Duplicate batch detected. No new records saved."
+        );
+      } else {
+        setSaveMessage(
+          `Successfully saved ${data.saved_logs} logs and ${data.saved_incidents} incidents.`
+        );
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to save logs."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="analyzer-page">
       <div className="analyzer-heading">
         <div>
-          <p className="analyzer-breadcrumb">Workspace / Log Analyzer</p>
+          <p className="analyzer-breadcrumb">
+            Workspace / Log Analyzer
+          </p>
           <h2>Log Analyzer</h2>
-          <p>Analyze application logs and identify potential incidents.</p>
+          <p>
+            Analyze application logs and identify potential incidents.
+          </p>
         </div>
+
         <span className="api-status">
           <Activity size={15} /> API Connected
         </span>
@@ -94,18 +154,51 @@ function LogAnalyzer() {
 
         <textarea
           value={logText}
-          onChange={(event) => setLogText(event.target.value)}
-          placeholder={"[2026-12-08 10:00:00] [INFO] Application started\n[2026-12-08 10:01:00] [ERROR] Database connection failed"}
+          onChange={(event) => {
+            setLogText(event.target.value);
+            setResult(null);
+            setSaveMessage("");
+            setError("");
+          }}
+          placeholder={
+            "[2026-12-08 10:00:00] [INFO] Application started\n[2026-12-08 10:01:00] [ERROR] Database connection failed"
+          }
           rows={10}
         />
 
         <div className="analyzer-actions">
-          <span>{logText.split("\n").filter(Boolean).length} log lines</span>
-          <button onClick={analyzeLogs} disabled={loading}>
+          <span>
+            {logText.split("\n").filter(Boolean).length} log lines
+          </span>
+
+          <button onClick={analyzeLogs} disabled={loading || saving}>
             {loading ? (
-              <><Loader2 size={16} className="spin" /> Analyzing...</>
+              <>
+                <Loader2 size={16} className="spin" />
+                Analyzing...
+              </>
             ) : (
-              <><Search size={16} /> Analyze Logs</>
+              <>
+                <Search size={16} />
+                Analyze Logs
+              </>
+            )}
+          </button>
+
+          <button
+            onClick={saveLogs}
+            disabled={saving || loading || !result || !logText.trim()}
+          >
+            {saving ? (
+              <>
+                <Loader2 size={16} className="spin" />
+                Saving...
+              </>
+            ) : (
+              <>
+                <Save size={16} />
+                Save to Database
+              </>
             )}
           </button>
         </div>
@@ -114,6 +207,13 @@ function LogAnalyzer() {
           <div className="analyzer-error">
             <AlertCircle size={17} />
             {error}
+          </div>
+        )}
+
+        {saveMessage && (
+          <div className="no-incidents">
+            <CheckCircle size={18} />
+            {saveMessage}
           </div>
         )}
       </section>
@@ -125,10 +225,12 @@ function LogAnalyzer() {
               <span>Total Lines</span>
               <strong>{result.total_lines}</strong>
             </div>
+
             <div className="analysis-stat">
               <span>Analyzed Logs</span>
               <strong>{result.analyzed_logs}</strong>
             </div>
+
             <div className="analysis-stat">
               <span>Total Incidents</span>
               <strong>{result.total_incidents}</strong>
@@ -137,18 +239,23 @@ function LogAnalyzer() {
 
           <section className="analyzer-panel">
             <h3>Severity Breakdown</h3>
+
             <div className="severity-breakdown">
-              {Object.entries(result.severity_counts).map(([level, count]) => (
-                <div className="severity-count" key={level}>
-                  <span>{level}</span>
-                  <strong>{count}</strong>
-                </div>
-              ))}
+              {Object.entries(result.severity_counts).map(
+                ([level, count]) => (
+                  <div className="severity-count" key={level}>
+                    <span>{level}</span>
+                    <strong>{count}</strong>
+                  </div>
+                )
+              )}
             </div>
           </section>
 
           <section className="analyzer-panel">
-            <h3>Detected Incidents ({result.total_incidents})</h3>
+            <h3>
+              Detected Incidents ({result.total_incidents})
+            </h3>
 
             {result.incidents.length === 0 ? (
               <div className="no-incidents">
@@ -157,21 +264,29 @@ function LogAnalyzer() {
               </div>
             ) : (
               result.incidents.map((incident) => (
-                <article className="incident-result" key={incident.incident_id}>
+                <article
+                  className="incident-result"
+                  key={incident.incident_id}
+                >
                   <div className="incident-result-header">
                     <div>
                       <span className="incident-reference">
-                        INC-{String(incident.incident_id).padStart(3, "0")}
+                        INC-
+                        {String(incident.incident_id).padStart(3, "0")}
                       </span>
                       <h4>{incident.title}</h4>
                     </div>
-                    <span className={`severity-badge ${incident.severity.toLowerCase()}`}>
+
+                    <span
+                      className={`severity-badge ${incident.severity.toLowerCase()}`}
+                    >
                       {incident.severity}
                     </span>
                   </div>
 
                   <p className="incident-meta">
-                    {incident.occurrences} occurrence(s) · Affected lines: {incident.affected_lines.join(", ")}
+                    {incident.occurrences} occurrence(s) · Affected
+                    lines: {incident.affected_lines.join(", ")}
                   </p>
 
                   <div className="rca-section">
@@ -186,9 +301,11 @@ function LogAnalyzer() {
                   <div className="rca-section">
                     <h5>Recommended Actions</h5>
                     <ul>
-                      {incident.recommended_actions.map((action, index) => (
-                        <li key={index}>{action}</li>
-                      ))}
+                      {incident.recommended_actions.map(
+                        (action, index) => (
+                          <li key={index}>{action}</li>
+                        )
+                      )}
                     </ul>
                   </div>
                 </article>
@@ -198,6 +315,7 @@ function LogAnalyzer() {
 
           <section className="analyzer-panel">
             <h3>Parsed Log Entries</h3>
+
             {result.logs.map((log) => (
               <div className="parsed-log" key={log.line_number}>
                 <span>#{log.line_number}</span>

@@ -23,11 +23,7 @@ interface Incident {
 type SeverityFilter = "ALL" | "CRITICAL" | "ERROR" | "WARNING";
 type IncidentStatus = "OPEN" | "INVESTIGATING" | "RESOLVED";
 
-const sampleLogs = `[2026-12-08 10:00:00] [INFO] Application started
-[2026-12-08 10:01:00] [ERROR] Database connection failed
-[2026-12-08 10:02:00] [CRITICAL] Payment service unavailable
-[2026-12-08 10:03:00] [ERROR] Database connection failed
-[2026-12-08 10:04:00] [WARNING] High memory usage detected`;
+
 
 function Incidents() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
@@ -45,15 +41,8 @@ function Incidents() {
       setError("");
 
       const response = await fetch(
-        "http://127.0.0.1:8000/logs/analyze",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ log_text: sampleLogs }),
-        }
-      );
+  "http://127.0.0.1:8000/logs/incidents"
+);
 
       if (!response.ok) {
         throw new Error(`API request failed: ${response.status}`);

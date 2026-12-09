@@ -1,15 +1,43 @@
 
 import "./App.css";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import LogAnalyzer from "./LogAnalyzer";
 import Dashboard from "./Dashboard";
 import Incidents from "./Incidents";
 import Analytics from "./Analytics";
 
+type Page = "dashboard" | "logs" | "incidents" | "analytics";
+
+function getInitialPage(): Page {
+  const hash = window.location.hash.replace("#", "");
+
+  const validPages: Page[] = [
+    "dashboard",
+    "logs",
+    "incidents",
+    "analytics",
+  ];
+
+  if (validPages.includes(hash as Page)) {
+    return hash as Page;
+  }
+
+  const savedPage = localStorage.getItem("activePage");
+
+  if (savedPage && validPages.includes(savedPage as Page)) {
+    return savedPage as Page;
+  }
+
+  return "dashboard";
+}
+
 function App() {
-  const [activePage, setActivePage] = useState<
-    "dashboard" | "logs" | "incidents" | "analytics"
-  >("dashboard");
+  const [activePage, setActivePage] = useState<Page>(getInitialPage);
+
+  useEffect(() => {
+    localStorage.setItem("activePage", activePage);
+    window.location.hash = activePage;
+  }, [activePage]);
 
   return (
     <div className="app">

@@ -37,13 +37,7 @@ interface AnalyticsData {
   incidents: Incident[];
 }
 
-const sampleLogs = `[2026-12-08 10:00:00] [INFO] Application started
-[2026-12-08 10:01:00] [ERROR] Database connection failed
-[2026-12-08 10:02:00] [CRITICAL] Payment service unavailable
-[2026-12-08 10:03:00] [ERROR] Database connection failed
-[2026-12-08 10:04:00] [WARNING] High memory usage detected
-[2026-12-08 10:05:00] [INFO] Background job completed
-[2026-12-08 10:06:00] [CRITICAL] Payment service unavailable`;
+
 
 function Analytics() {
   const [data, setData] = useState<AnalyticsData | null>(null);
@@ -56,30 +50,15 @@ function Analytics() {
       setError("");
 
       const response = await fetch(
-        "http://127.0.0.1:8000/logs/analyze",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ log_text: sampleLogs }),
-        }
-      );
+  "http://127.0.0.1:8000/logs/dashboard/stats"
+);
 
-      if (!response.ok) {
-        throw new Error(`API request failed: ${response.status}`);
-      }
+if (!response.ok) {
+  throw new Error(`API request failed: ${response.status}`);
+}
 
-      const result = await response.json();
-      setData({
-  total_logs: result.analyzed_logs,
-  total_incidents: result.total_incidents,
-  critical_incidents: result.incidents.filter(
-    (incident: Incident) => incident.severity === "CRITICAL"
-  ).length,
-  severity_counts: result.severity_counts,
-  incidents: result.incidents,
-});
+const result: AnalyticsData = await response.json();
+setData(result);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to load analytics"
@@ -159,7 +138,7 @@ const incidentChartData = data.incidents.map((incident) => ({
       </header>
 
       <div className="analytics-demo-note">
-        DEMO DATA · Metrics are calculated from sample logs
+        DATABASE CONNECTED · Metrics calculated from saved logs
       </div>
 
       <section className="analytics-stats">
