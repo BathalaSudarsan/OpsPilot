@@ -10,11 +10,18 @@ SEVERITY_LEVELS = {
     "DEBUG": 0,
 }
 
-LOG_PATTERN = re.compile(
-    r"^\[(?P<timestamp>.*?)\]\s+"
-    r"\[(?P<severity>.*?)\]\s+"
-    r"(?P<message>.*)$"
-)
+LOG_PATTERNS = [
+    re.compile(
+        r"^\[(?P<timestamp>.*?)\]\s+"
+        r"\[(?P<severity>[A-Za-z]+)\]\s+"
+        r"(?P<message>.*)$"
+    ),
+    re.compile(
+        r"^(?P<timestamp>\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})"
+        r"\s+(?P<severity>[A-Za-z]+)\s+"
+        r"(?P<message>.*)$"
+    ),
+]
 
 
 def analyze_logs(log_text: str) -> dict:
@@ -24,7 +31,17 @@ def analyze_logs(log_text: str) -> dict:
     severity_counts = Counter()
 
     for line_number, line in enumerate(lines, start=1):
-        match = LOG_PATTERN.match(line)
+        line = line.strip()
+
+        if not line:
+            continue
+
+        match = None
+
+        for pattern in LOG_PATTERNS:
+            match = pattern.match(line)
+            if match:
+                break
 
         if not match:
             results.append({
