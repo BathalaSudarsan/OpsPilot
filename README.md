@@ -32,6 +32,25 @@ OpsPilot is a full-stack application monitoring and log analysis platform built 
 ![OpsPilot Architecture](docs/architecture.png)
 
 
+## Application Screenshots
+
+### Dashboard
+![OpsPilot Dashboard](docs/screenshots/Dashboard.png)
+
+### Log Analyzer
+![OpsPilot Log Analyzer](docs/screenshots/Log_analyzer.png)
+
+### Logs Explorer
+![OpsPilot Logs Explorer](docs/screenshots/Logs_Explorer.png)
+
+### Incident Management
+![OpsPilot Incidents](docs/screenshots/Incidents.png)
+
+### Analytics
+![OpsPilot Analytics](docs/screenshots/Analytics.png)
+
+
+
 ## Technology Stack
 
 ### Frontend
