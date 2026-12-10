@@ -1,6 +1,15 @@
-# OpsPilot
 
-**Application Monitoring and Incident Analysis Platform**
+# 🚀 OpsPilot
+
+### Application Monitoring and Incident Analysis Platform
+
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-D71F00?style=for-the-badge)
+
 
 OpsPilot is a full-stack application monitoring and log analysis platform built to help developers and support engineers analyze application logs, identify potential incidents, and monitor system health through a centralized dashboard.
 
